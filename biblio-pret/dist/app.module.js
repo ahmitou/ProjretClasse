@@ -5,23 +5,37 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
-import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { BooksModule } from './books/books.module.js';
+import { MembersModule } from './members/members.module.js';
+import { LoansModule } from './loans/loans.module.js';
 let AppModule = class AppModule {
 };
 AppModule = __decorate([
     Module({
         imports: [
-            ObserveModule.forRoot({
-                appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-                appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-                serviceId: 'biblio-pret',
+            ConfigModule.forRoot({
+                isGlobal: true,
             }),
+            TypeOrmModule.forRootAsync({
+                imports: [ConfigModule],
+                inject: [ConfigService],
+                useFactory: (config) => ({
+                    type: 'mysql',
+                    host: config.get('DB_HOST'),
+                    port: config.get('DB_PORT', 3306),
+                    username: config.get('DB_USERNAME'),
+                    password: config.get('DB_PASSWORD'),
+                    database: config.get('DB_DATABASE'),
+                    autoLoadEntities: true,
+                    synchronize: false,
+                }),
+            }),
+            BooksModule,
+            MembersModule,
+            LoansModule,
         ],
-        controllers: [AppController],
-        providers: [AppService],
     })
 ], AppModule);
 export { AppModule };
